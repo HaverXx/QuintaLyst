@@ -88,7 +88,7 @@ internal fun IntervalIndicator(
         CircularWavyProgressIndicator(
             progress = { animatedProgress },
             modifier = Modifier
-                .size(36.dp)
+                .size(20.dp)
                 .alpha(alpha.value),
             color = color,
             trackColor = color.copy(alpha = 0.2f),

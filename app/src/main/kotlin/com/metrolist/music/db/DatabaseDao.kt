@@ -1517,6 +1517,13 @@ interface DatabaseDao {
     fun searchHistory(query: String = ""): Flow<List<SearchHistory>>
 
     @Transaction
+    @Query(
+        "SELECT song.* FROM song INNER JOIN (SELECT songId, MAX(timestamp) AS lastPlayed FROM event GROUP BY songId) AS recent " +
+            "ON song.id = recent.songId ORDER BY recent.lastPlayed DESC LIMIT :limit",
+    )
+    fun recentlyPlayedSongs(limit: Int = 30): Flow<List<Song>>
+
+    @Transaction
     @Query("DELETE FROM search_history")
     fun clearSearchHistory()
 

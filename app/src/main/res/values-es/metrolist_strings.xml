@@ -36,6 +36,8 @@
     <string name="player_background_style">Estilo de fondo del reproductor</string>
     <string name="follow_theme">Seguir tema</string>
     <string name="gradient">Gradiente</string>
+    <string name="disco_style">Estilo disco años 90</string>
+    <string name="disco_style_desc">Pista de baile neón de los 90 en toda la app, con un tocadiscos de vinilo en lugar del mini reproductor: el disco gira mientras suena, la aguja se apoya sobre él y se levanta al pausar, y el vinilo toma el color predominante de la portada.</string>
     <string name="player_background_blur">Desenfoque</string>
     <string name="player_buttons_style">Colores de los botones del reproductor</string>
     <string name="default_style">Predeterminado</string>
@@ -875,4 +877,25 @@
     <string name="update_action">Actualizar</string>
     <string name="discord_integration">Integración con Discord</string>
     <string name="enable_discord_rpc">Activar Rich Presence</string>
+    <string name="retro_boombox_style">Estilo de boombox</string>
+    <string name="retro_boombox_classic">Clásico plateado</string>
+    <string name="retro_boombox_black_square">Negro cuadrado</string>
+    <string name="retro_boombox_movie">Blaster de película</string>
+    <string name="retro_boombox_wood">Madera vintage</string>
+    <string name="retro_boombox_neon">Neón</string>
+    <string name="retro_boombox_mint">Menta años 90</string>
+    <string name="retro_boombox_color">Color del boombox</string>
+    <string name="retro_boombox_color_default">Por defecto del estilo</string>
+    <string name="retro_boombox_led">Color del ecualizador</string>
+    <string name="retro_boombox_led_style">Por defecto del estilo</string>
+    <string name="retro_boombox_led_spectrum">Espectro</string>
+    <string name="retro_boombox_led_white">Blanco</string>
+    <string name="retro_boombox_handle">Asa superior</string>
+    <string name="retro_boombox_handle_desc">Muestra el asa en la parte de arriba del boombox.</string>
+    <string name="retro_boombox_pulse">Pulso al ritmo</string>
+    <string name="retro_boombox_pulse_desc">El boombox se hincha ligeramente con cada golpe de ritmo.</string>
+    <string name="retro_boombox_none">Ninguno</string>
+    <string name="color_hue">Tono</string>
+    <string name="color_saturation">Saturación</string>
+    <string name="color_brightness">Brillo</string>
 </resources>

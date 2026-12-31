@@ -93,7 +93,7 @@ fun AddToPlaylistDialog(
     val coroutineScope = rememberCoroutineScope()
     val (addToPlaylistPosition) = rememberEnumPreference(
         AddToPlaylistPositionKey,
-        AddToPlaylistPosition.BEGINNING,
+        AddToPlaylistPosition.END,
     )
     val (sortType, onSortTypeChange) = rememberEnumPreference(
         AddToPlaylistSortTypeKey,

@@ -147,6 +147,7 @@ private class GlassCoordinatesHolder {
 @Composable
 fun Modifier.frostedGlass(shape: Shape): Modifier {
     if (LocalRetroStyle.current) return this.retroPanel(shape)
+    if (LocalDiscoStyle.current) return this.discoPanel(shape)
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val fill =
         Brush.verticalGradient(
@@ -537,6 +538,7 @@ fun LiquidGlassButton(
     // isAccented: cristal normal (sin color) con un poco más de cuerpo y refracción, para el botón principal.
     val useGlass = LocalLiquidBackdrop.current != null
     val retro = LocalRetroStyle.current
+    val disco = LocalDiscoStyle.current
     val accentDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val glassTint =
         if (isActive) {
@@ -622,7 +624,9 @@ fun LiquidGlassButton(
                 if (useGlass) {
                     glassModifier
                 } else if (retro) {
-                    Modifier.retroKey(shape, isPressed, isActive)
+                    Modifier.retroKey(shape, isPressed, isActive, activeTint)
+                } else if (disco) {
+                    Modifier.discoKey(shape, isPressed, isActive, activeTint)
                 } else {
                     Modifier
                         .clip(shape)
@@ -674,6 +678,8 @@ fun LiquidGlassBox(
         modifier = modifier.then(
             if (LocalRetroStyle.current) {
                 Modifier.retroPanel(shape)
+            } else if (LocalDiscoStyle.current) {
+                Modifier.discoPanel(shape)
             } else {
                 Modifier
                     .clip(shape)
@@ -770,6 +776,17 @@ fun GlassPlaylistIcon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
                 tint = RetroPalette.Phosphor,
+                modifier = Modifier.size(iconSize),
+            )
+        }
+        return
+    }
+    if (LocalDiscoStyle.current) {
+        Box(modifier = modifier.discoPanel(shape), contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = DiscoPalette.Cyan,
                 modifier = Modifier.size(iconSize),
             )
         }

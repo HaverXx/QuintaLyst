@@ -928,7 +928,7 @@ fun SongMenu(
                                     title = { Text(text = stringResource(R.string.downloading)) },
                                     icon = {
                                         CircularProgressIndicator(
-                                            modifier = Modifier.size(24.dp),
+                                            modifier = Modifier.size(16.dp),
                                             strokeWidth = 2.dp,
                                         )
                                     },

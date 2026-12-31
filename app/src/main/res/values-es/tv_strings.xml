@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recent_songs">Últimas canciones</string>
+    <string name="recent_searches">Últimas búsquedas</string>
+    <string name="recent_empty">Todavía no hay nada</string>
+    <string name="recents_setting">Mostrar en recientes</string>
+    <string name="search_auto_keyboard">Abrir el teclado al entrar en Buscar</string>
+    <string name="tv_settings_title">Búsqueda, TV y accesibilidad</string>
+    <string name="tv_group">Televisión y mando</string>
+    <string name="accessibility_group">Accesibilidad</string>
+    <string name="tv_mode">Modo TV</string>
+    <string name="focus_ring_size">Borde de selección</string>
+    <string name="focus_ring_color">Color del borde de selección</string>
+    <string name="screen_margin">Margen de los bordes de pantalla</string>
+    <string name="keep_screen_on_tv">Mantener la pantalla encendida</string>
+    <string name="ui_scale">Tamaño de la interfaz</string>
+    <string name="text_scale">Tamaño del texto</string>
+    <string name="tv_remote_help">Mando: MENÚ abre o cierra el reproductor y Atrás lo cierra. En la barra de progreso, izquierda y derecha saltan 10 segundos. Mantén pulsado el botón central para ver más opciones.</string>
+    <string name="option_auto">Automático</string>
+    <string name="option_on">Siempre activado</string>
+    <string name="option_off">Desactivado</string>
+    <string name="option_normal">Normal</string>
+    <string name="option_thick">Grueso</string>
+    <string name="color_white">Blanco</string>
+    <string name="color_yellow">Amarillo</string>
+    <string name="color_blue">Azul</string>
+    <string name="option_none">Ninguno</string>
+    <string name="option_small">Pequeño</string>
+    <string name="option_large">Grande</string>
+    <string name="update_title">Actualización disponible</string>
+    <string name="update_message">La versión %1$d está lista para instalar.</string>
+    <string name="update_downloading">Descargando… %1$d %%</string>
+    <string name="update_failed">No se ha podido comprobar o descargar la actualización</string>
+    <string name="update_now">Actualizar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_group">Actualizaciones</string>
+    <string name="update_check">Buscar actualizaciones</string>
+    <string name="update_installed">Versión instalada: %1$d</string>
+    <string name="update_checking">Comprobando…</string>
+    <string name="update_none">Ya tienes la última versión</string>
+</resources>

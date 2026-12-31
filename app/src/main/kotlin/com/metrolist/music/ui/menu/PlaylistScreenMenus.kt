@@ -93,7 +93,7 @@ fun LocalPlaylistMenu(
                     description = { Text(stringResource(R.string.download_in_progress_desc)) },
                     icon = {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(16.dp),
                             strokeWidth = 2.dp,
                         )
                     },
@@ -352,7 +352,7 @@ fun AutoPlaylistMenu(
                     description = { Text(stringResource(R.string.download_in_progress_desc)) },
                     icon = {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(16.dp),
                             strokeWidth = 2.dp,
                         )
                     },
@@ -532,7 +532,7 @@ fun TopPlaylistMenu(
                     description = { Text(stringResource(R.string.download_in_progress_desc)) },
                     icon = {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(16.dp),
                             strokeWidth = 2.dp,
                         )
                     },
@@ -696,7 +696,7 @@ fun CachePlaylistMenu(
                     description = { Text(stringResource(R.string.download_in_progress_desc)) },
                     icon = {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(16.dp),
                             strokeWidth = 2.dp,
                         )
                     },

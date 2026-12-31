@@ -71,6 +71,13 @@ val UseNewMiniPlayerDesignKey = booleanPreferencesKey("useNewMiniPlayerDesign")
 val LiquidGlassKey = booleanPreferencesKey("liquidGlass")
 val RetroStyleKey = booleanPreferencesKey("retroStyle")
 val RetroDynamicLabelKey = booleanPreferencesKey("retroDynamicLabel")
+val RetroLabelCoverKey = booleanPreferencesKey("retroLabelCover")
+val RetroBoomboxStyleKey = stringPreferencesKey("retroBoomboxStyle")
+val RetroBoomboxColorKey = intPreferencesKey("retroBoomboxColor")
+val RetroBoomboxLedKey = stringPreferencesKey("retroBoomboxLed")
+val RetroBoomboxHandleKey = booleanPreferencesKey("retroBoomboxHandle")
+val RetroBoomboxPulseKey = booleanPreferencesKey("retroBoomboxPulse")
+val DiscoStyleKey = booleanPreferencesKey("discoStyle")
 /** Opacidad (0.1..1) de las capas de color del cristal de la pestaña "Reproduciendo". */
 val PlayerGlassOpacityKey = floatPreferencesKey("playerGlassOpacity")
 /** Oscurecimiento (0..1) de la barra del mini reproductor para mejorar la legibilidad. 0 = diseño original. */

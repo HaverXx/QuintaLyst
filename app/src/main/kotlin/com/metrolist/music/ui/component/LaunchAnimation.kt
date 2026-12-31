@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
@@ -49,8 +48,7 @@ object StartupGate {
     private val ready = MutableStateFlow(false)
     val isReady: StateFlow<Boolean> = ready
 
-    @Volatile
-    var dismissed = false
+    var dismissed by mutableStateOf(false)
 
     internal val variant = Random.nextInt(3)
 
@@ -94,13 +92,13 @@ fun LaunchAnimation(modifier: Modifier = Modifier) {
     }
 
     val transition = rememberInfiniteTransition(label = "launchLoader")
-    val spin by transition.animateFloat(
+    val spin = transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(4800, easing = LinearEasing)),
         label = "launchSpin",
     )
-    val breath by transition.animateFloat(
+    val breath = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(3200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
@@ -116,7 +114,7 @@ fun LaunchAnimation(modifier: Modifier = Modifier) {
                 .pointerInput(Unit) {},
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(
+        Box(
             modifier =
                 Modifier
                     .size(240.dp)
@@ -127,20 +125,25 @@ fun LaunchAnimation(modifier: Modifier = Modifier) {
                         scaleX = s
                         scaleY = s
                         alpha = e * (1f - (x * 2.2f).coerceAtMost(1f))
+                        translationY = (breath.value - 0.5f) * 6.dp.toPx()
                     },
         ) {
-            translate(top = (breath - 0.5f) * 6.dp.toPx()) {
-                when (StartupGate.variant) {
-                    0 -> drawVinyl(spin, enter.value)
-                    1 -> drawCd(spin, enter.value)
-                    else -> drawTape(spin, breath)
+            when (StartupGate.variant) {
+                0 -> {
+                    Canvas(modifier = Modifier.fillMaxSize()) { drawVinylBase(enter.value) }
+                    Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { rotationZ = spin.value }) { drawVinylLabel() }
                 }
+                1 -> {
+                    Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { rotationZ = spin.value * 0.7f }) { drawCdDisc() }
+                    Canvas(modifier = Modifier.fillMaxSize()) { drawCdOverlay(enter.value) }
+                }
+                else -> Canvas(modifier = Modifier.fillMaxSize()) { drawTape(spin.value, breath.value) }
             }
         }
     }
 }
 
-private fun DrawScope.drawVinyl(spin: Float, enter: Float) {
+private fun DrawScope.drawVinylBase(enter: Float) {
     val c = center
     val r = size.minDimension * 0.40f
     drawCircle(Color(0xFF0C0C0E), r, c)
@@ -169,46 +172,52 @@ private fun DrawScope.drawVinyl(spin: Float, enter: Float) {
         radius = r,
         center = c,
     )
-    rotate(spin, c) {
-        val lr = r * 0.34f
-        drawCircle(Color(0xFF17171A), lr, c)
-        drawCircle(Ink.copy(alpha = 0.55f), lr, c, style = Stroke(1.dp.toPx()))
-        drawCircle(Ink.copy(alpha = 0.22f), lr * 0.72f, c, style = Stroke(0.6.dp.toPx()))
-        drawCircle(Ink.copy(alpha = 0.85f), 2.2.dp.toPx(), Offset(c.x + lr * 0.5f, c.y))
-        drawLine(
-            Ink.copy(alpha = 0.35f),
-            Offset(c.x - lr * 0.55f, c.y),
-            Offset(c.x - lr * 0.2f, c.y),
-            strokeWidth = 1.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-    }
+}
+
+private fun DrawScope.drawVinylLabel() {
+    val c = center
+    val r = size.minDimension * 0.40f
+    val lr = r * 0.34f
+    drawCircle(Color(0xFF17171A), lr, c)
+    drawCircle(Ink.copy(alpha = 0.55f), lr, c, style = Stroke(1.dp.toPx()))
+    drawCircle(Ink.copy(alpha = 0.22f), lr * 0.72f, c, style = Stroke(0.6.dp.toPx()))
+    drawCircle(Ink.copy(alpha = 0.85f), 2.2.dp.toPx(), Offset(c.x + lr * 0.5f, c.y))
+    drawLine(
+        Ink.copy(alpha = 0.35f),
+        Offset(c.x - lr * 0.55f, c.y),
+        Offset(c.x - lr * 0.2f, c.y),
+        strokeWidth = 1.dp.toPx(),
+        cap = StrokeCap.Round,
+    )
     drawCircle(Color.Black, r * 0.04f, c)
     drawCircle(Ink.copy(alpha = 0.7f), r * 0.04f, c, style = Stroke(0.8.dp.toPx()))
 }
 
-private fun DrawScope.drawCd(spin: Float, enter: Float) {
+private fun DrawScope.drawCdDisc() {
     val c = center
     val r = size.minDimension * 0.40f
-    rotate(spin * 0.7f, c) {
-        drawCircle(
-            brush =
-                Brush.sweepGradient(
-                    colors =
-                        listOf(
-                            Color(0xFF7FDBFF).copy(alpha = 0.5f),
-                            Color(0xFFB794FF).copy(alpha = 0.5f),
-                            Color(0xFFFF8FC7).copy(alpha = 0.45f),
-                            Color(0xFFFFE08F).copy(alpha = 0.4f),
-                            Color(0xFF8FFFC9).copy(alpha = 0.45f),
-                            Color(0xFF7FDBFF).copy(alpha = 0.5f),
-                        ),
-                    center = c,
-                ),
-            radius = r,
-            center = c,
-        )
-    }
+    drawCircle(
+        brush =
+            Brush.sweepGradient(
+                colors =
+                    listOf(
+                        Color(0xFF7FDBFF).copy(alpha = 0.5f),
+                        Color(0xFFB794FF).copy(alpha = 0.5f),
+                        Color(0xFFFF8FC7).copy(alpha = 0.45f),
+                        Color(0xFFFFE08F).copy(alpha = 0.4f),
+                        Color(0xFF8FFFC9).copy(alpha = 0.45f),
+                        Color(0xFF7FDBFF).copy(alpha = 0.5f),
+                    ),
+                center = c,
+            ),
+        radius = r,
+        center = c,
+    )
+}
+
+private fun DrawScope.drawCdOverlay(enter: Float) {
+    val c = center
+    val r = size.minDimension * 0.40f
     drawCircle(
         brush =
             Brush.radialGradient(

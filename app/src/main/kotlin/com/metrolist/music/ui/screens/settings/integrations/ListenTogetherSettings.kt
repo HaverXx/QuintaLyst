@@ -231,7 +231,6 @@ fun ListenTogetherSettings(navController: NavController) {
 
         DefaultDialog(
             onDismiss = { showCreateRoomDialog = false },
-            icon = { Icon(painterResource(R.drawable.add), contentDescription = null) },
             title = { Text(stringResource(R.string.listen_together_create_room)) },
             buttons = {
                 TextButton(onClick = { showCreateRoomDialog = false }) {

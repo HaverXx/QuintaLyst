@@ -32,6 +32,7 @@ fun MetrolistTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
+    disco: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -53,8 +54,22 @@ fun MetrolistTheme(
     }
 
     // Neutros propios: fondos suaves, casi blancos o casi negros con un toque frío, al estilo Apple.
-    val styledScheme = remember(baseColorScheme, darkTheme) {
-        if (darkTheme) {
+    val styledScheme = remember(baseColorScheme, darkTheme, disco) {
+        if (darkTheme && disco) {
+            baseColorScheme.copy(
+                background = Color(0xFF0A0520),
+                surface = Color(0xFF0A0520),
+                surfaceDim = Color(0xFF070317),
+                surfaceBright = Color(0xFF2E1B6B),
+                surfaceContainerLowest = Color(0xFF060214),
+                surfaceContainerLow = Color(0xFF110A2E),
+                surfaceContainer = Color(0xFF170E3B),
+                surfaceContainerHigh = Color(0xFF1E1348),
+                surfaceContainerHighest = Color(0xFF271A58),
+                onSurfaceVariant = Color(0xFFC9C4E8),
+                outlineVariant = Color(0xFF3D2B7A),
+            )
+        } else if (darkTheme) {
             baseColorScheme.copy(
                 background = Color(0xFF0B0B10),
                 surface = Color(0xFF0B0B10),

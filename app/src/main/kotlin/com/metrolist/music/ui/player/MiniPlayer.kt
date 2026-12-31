@@ -111,6 +111,8 @@ import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 import com.metrolist.music.ui.component.Icon as MIcon
 import com.metrolist.music.ui.component.LocalLiquidBackdrop
+import com.metrolist.music.ui.component.DiscoMiniPlayer
+import com.metrolist.music.ui.component.LocalDiscoStyle
 import com.metrolist.music.ui.component.LocalRetroStyle
 import com.metrolist.music.ui.component.RetroMiniPlayer
 import com.metrolist.music.ui.component.liquidGlass
@@ -154,6 +156,10 @@ fun MiniPlayer(
 ) {
     if (LocalRetroStyle.current) {
         RetroMiniPlayer(modifier = modifier)
+        return
+    }
+    if (LocalDiscoStyle.current) {
+        DiscoMiniPlayer(modifier = modifier)
         return
     }
 

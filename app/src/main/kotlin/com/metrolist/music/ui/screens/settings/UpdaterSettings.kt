@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -189,7 +190,7 @@ fun UpdaterScreen(
                         trailingContent = {
                             if (isChecking) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.padding(end = 16.dp),
+                                    modifier = Modifier.padding(end = 16.dp).size(18.dp),
                                     strokeWidth = 2.dp,
                                 )
                             } else if (updateAvailable) {

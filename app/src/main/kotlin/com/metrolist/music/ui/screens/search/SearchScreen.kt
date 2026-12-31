@@ -61,6 +61,13 @@ import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.PauseSearchHistoryKey
+import com.metrolist.music.constants.SearchAutoKeyboardKey
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import com.metrolist.music.constants.SearchSource
 import com.metrolist.music.constants.SearchSourceKey
 import com.metrolist.music.db.entities.SearchHistory
@@ -95,8 +102,9 @@ fun SearchScreen(
     val scrollToTopCount by savedStateHandle.getStateFlow("scrollToTopCount", 0).collectAsStateWithLifecycle(initialValue = 0)
 
     var lastHandledCount by rememberSaveable { mutableIntStateOf(0) }
+    val autoKeyboard by rememberPreference(SearchAutoKeyboardKey, defaultValue = false)
     LaunchedEffect(Unit) {
-        if (!isPlayerExpanded) {
+        if (!isPlayerExpanded && autoKeyboard) {
             kotlinx.coroutines.delay(100)
             try {
                 focusRequester.requestFocus()
@@ -198,7 +206,24 @@ fun SearchScreen(
                             modifier =
                                 Modifier
                                     .weight(1f)
-                                    .focusRequester(focusRequester),
+                                    .focusRequester(focusRequester)
+                                    .onPreviewKeyEvent { event ->
+                                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                        when (event.key) {
+                                            Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
+                                            Key.DirectionRight ->
+                                                query.selection.end == query.text.length &&
+                                                    focusManager.moveFocus(FocusDirection.Right)
+                                            Key.DirectionLeft ->
+                                                query.selection.start == 0 &&
+                                                    focusManager.moveFocus(FocusDirection.Left)
+                                            Key.DirectionCenter -> {
+                                                keyboardController?.show()
+                                                true
+                                            }
+                                            else -> false
+                                        }
+                                    },
                             textStyle =
                                 TextStyle(
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -294,8 +319,17 @@ fun SearchScreen(
                     .padding(top = paddingValues.calculateTopPadding())
                     .fillMaxSize(),
         ) {
-            when (searchSource) {
-                SearchSource.LOCAL -> {
+            when {
+                query.text.isEmpty() -> {
+                    RecentContent(
+                        lazyListState = lazyListState,
+                        onSearch = onSearch,
+                        onFillTextField = { query = it },
+                        pureBlack = pureBlack,
+                    )
+                }
+
+                searchSource == SearchSource.LOCAL -> {
                     LocalSearchScreen(
                         query = query.text,
                         onDismiss = { navController.navigateUp() },
@@ -303,7 +337,7 @@ fun SearchScreen(
                     )
                 }
 
-                SearchSource.ONLINE -> {
+                else -> {
                     OnlineSearchScreen(
                         query = query.text,
                         onQueryChange = { query = it },

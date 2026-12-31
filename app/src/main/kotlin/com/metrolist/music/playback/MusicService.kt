@@ -2222,8 +2222,8 @@ class MusicService :
             if (targetPlaylist != null) {
                 val addToPlaylistPosition =
                     dataStore
-                        .get(AddToPlaylistPositionKey, AddToPlaylistPosition.BEGINNING.name)
-                        .toEnum(AddToPlaylistPosition.BEGINNING)
+                        .get(AddToPlaylistPositionKey, AddToPlaylistPosition.END.name)
+                        .toEnum(AddToPlaylistPosition.END)
                 database.addSongsToPlaylist(
                     targetPlaylist,
                     listOf(currentSong.id to null),

@@ -48,7 +48,6 @@ import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.SpotifyImportDialog
-import com.metrolist.music.ui.component.SpotifyJamDialog
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
@@ -85,7 +84,7 @@ fun PlaylistSettings(navController: NavController) {
     val database = LocalDatabase.current
 
     val (addToPlaylistPosition, onAddToPlaylistPositionChange) =
-        rememberEnumPreference(AddToPlaylistPositionKey, AddToPlaylistPosition.BEGINNING)
+        rememberEnumPreference(AddToPlaylistPositionKey, AddToPlaylistPosition.END)
     val (shufflePlaylistFirst, onShufflePlaylistFirstChange) =
         rememberPreference(ShufflePlaylistFirstKey, defaultValue = false)
     val (showLikedPlaylist, onShowLikedPlaylistChange) =
@@ -103,7 +102,6 @@ fun PlaylistSettings(navController: NavController) {
 
     var showAddToPlaylistPositionDialog by rememberSaveable { mutableStateOf(false) }
     var showSpotifyImport by rememberSaveable { mutableStateOf(false) }
-    var showSpotifyJam by rememberSaveable { mutableStateOf(false) }
 
     // Al desactivar las playlists de estadísticas se borran de la base de datos.
     LaunchedEffect(showMostStatsPlaylists) {
@@ -156,10 +154,6 @@ fun PlaylistSettings(navController: NavController) {
         isVisible = showSpotifyImport,
         onDismiss = { showSpotifyImport = false },
     )
-    SpotifyJamDialog(
-        isVisible = showSpotifyJam,
-        onDismiss = { showSpotifyJam = false },
-    )
 
     Column(
         Modifier
@@ -176,12 +170,6 @@ fun PlaylistSettings(navController: NavController) {
                         title = { Text(stringResource(R.string.import_from_spotify)) },
                         description = { Text(stringResource(R.string.spotify_import_card_desc)) },
                         onClick = { showSpotifyImport = true },
-                    ),
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.group_add),
-                        title = { Text(stringResource(R.string.spotify_jam_card_title)) },
-                        description = { Text(stringResource(R.string.spotify_jam_card_desc)) },
-                        onClick = { showSpotifyJam = true },
                     ),
                 ),
         )

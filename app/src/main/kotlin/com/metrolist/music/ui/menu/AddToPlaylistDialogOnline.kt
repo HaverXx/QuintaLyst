@@ -107,7 +107,7 @@ fun AddToPlaylistDialogOnline(
     val viewStateMap = remember { mutableStateMapOf<String, ItemsPage?>() }
     val (addToPlaylistPosition) = rememberEnumPreference(
         AddToPlaylistPositionKey,
-        AddToPlaylistPosition.BEGINNING,
+        AddToPlaylistPosition.END,
     )
     val (sortType, onSortTypeChange) = rememberEnumPreference(
         AddToPlaylistSortTypeKey,

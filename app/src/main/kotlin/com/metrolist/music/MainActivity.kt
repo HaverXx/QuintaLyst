@@ -154,6 +154,8 @@ import com.metrolist.music.constants.ListenTogetherInTopBarKey
 import com.metrolist.music.constants.ListenTogetherUsernameKey
 import com.metrolist.music.constants.LyricsProviderOrderKey
 import com.metrolist.music.constants.LiquidGlassKey
+import com.metrolist.music.constants.DiscoMiniPlayerHeight
+import com.metrolist.music.constants.DiscoStyleKey
 import com.metrolist.music.constants.RetroMiniPlayerHeight
 import com.metrolist.music.constants.RetroDynamicLabelKey
 import com.metrolist.music.constants.RetroStyleKey
@@ -197,6 +199,7 @@ import com.metrolist.music.playback.MusicService.MusicBinder
 import com.metrolist.music.playback.PlayerConnection
 import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.ui.component.LaunchAnimation
+import com.metrolist.music.ui.component.StartupGate
 import com.metrolist.music.ui.component.AccountSettingsDialog
 import com.metrolist.music.ui.component.AppNavigationBar
 import com.metrolist.music.ui.component.AppNavigationRail
@@ -209,17 +212,28 @@ import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalLiquidBackdrop
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.liquidGlassSource
+import com.metrolist.music.ui.component.DiscoBackground
+import com.metrolist.music.ui.component.DiscoPalette
+import com.metrolist.music.ui.component.DiscoSparkleOverlay
+import com.metrolist.music.ui.component.LocalDiscoStyle
 import com.metrolist.music.ui.component.LocalRetroAccent
 import com.metrolist.music.ui.component.LocalRetroStyle
 import com.metrolist.music.ui.component.RetroAudioMeterEffect
 import com.metrolist.music.ui.component.RetroCrtOverlay
-import com.metrolist.music.ui.component.RetroPalette
+import com.metrolist.music.ui.component.RetroWallpaper
+import com.metrolist.music.ui.component.LocalRetroWallpaper
 import com.metrolist.music.ui.component.RetroTvBackground
 import com.metrolist.music.ui.component.rememberBottomSheetState
 import com.metrolist.music.ui.component.rememberLiquidBackdrop
 import com.metrolist.music.ui.component.shimmer.ShimmerTheme
 import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.ui.player.BottomSheetPlayer
+import android.view.KeyEvent
+import com.metrolist.music.ui.component.TvRemote
+import com.metrolist.music.ui.component.TvRoot
+import com.metrolist.music.ui.component.UpdatePrompt
+import android.graphics.Rect
+import android.view.ViewGroup
 import com.metrolist.music.ui.screens.Screens
 import com.metrolist.music.ui.screens.navigationBuilder
 import com.metrolist.music.ui.screens.settings.ChangelogScreen
@@ -413,6 +427,43 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private fun focusedArea(): Rect? {
+        val root = window.decorView as ViewGroup
+        val focused = root.findFocus() ?: return null
+        if (focused.onCheckIsTextEditor()) return null
+        return Rect().also {
+            focused.getFocusedRect(it)
+            root.offsetDescendantRectToMyCoords(focused, it)
+        }
+    }
+
+    @SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val isRightPress =
+            TvRemote.enabled &&
+                event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT &&
+                event.action == KeyEvent.ACTION_DOWN &&
+                event.repeatCount == 0
+        if (!isRightPress) return super.dispatchKeyEvent(event)
+        val before = focusedArea()
+        val handled = super.dispatchKeyEvent(event)
+        if (before != null && before == focusedArea()) {
+            TvRemote.rightEdgePresses.tryEmit(Unit)
+        }
+        return handled
+    }
+
+    override fun onKeyDown(
+        keyCode: Int,
+        event: KeyEvent?,
+    ): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_MENU && TvRemote.enabled) {
+            TvRemote.menuPresses.tryEmit(Unit)
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (::navController.isInitialized) {
@@ -503,7 +554,7 @@ class MainActivity : FragmentActivity() {
         }
 
         setContent {
-            Box(Modifier.fillMaxSize()) {
+            TvRoot {
                 MetrolistApp(
                     latestVersionName = latestVersionName,
                     onLatestVersionNameChange = { latestVersionName = it },
@@ -719,11 +770,12 @@ class MainActivity : FragmentActivity() {
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
         val isSystemInDarkTheme = isSystemInDarkTheme()
         val (retroStyle) = rememberPreference(RetroStyleKey, defaultValue = false)
+        val (discoStyle) = rememberPreference(DiscoStyleKey, defaultValue = false)
         val (retroDynamicLabel) = rememberPreference(RetroDynamicLabelKey, defaultValue = true)
-        if (retroStyle) RetroAudioMeterEffect()
+        if (retroStyle || discoStyle) RetroAudioMeterEffect()
         val useDarkTheme =
-            remember(darkTheme, isSystemInDarkTheme, retroStyle) {
-                retroStyle || if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+            remember(darkTheme, isSystemInDarkTheme, retroStyle, discoStyle) {
+                retroStyle || discoStyle || if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
             }
 
         LaunchedEffect(useDarkTheme) {
@@ -799,12 +851,14 @@ class MainActivity : FragmentActivity() {
         MetrolistTheme(
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
-            themeColor = selectedThemeColor, // ACCENT COLOR: ONLY changes icons, buttons, sliders!
+            themeColor = if (discoStyle) DiscoPalette.Magenta else selectedThemeColor, // ACCENT COLOR: ONLY changes icons, buttons, sliders!
+            disco = discoStyle,
         ) {
             CompositionLocalProvider(
                 LocalThumbnailCornerRadius provides thumbnailCornerRadiusPref.dp,
                 LocalRetroStyle provides retroStyle,
-                LocalRetroAccent provides (if (retroDynamicLabel) songDynamicColor else RetroPalette.Orange),
+                LocalDiscoStyle provides discoStyle,
+                LocalRetroAccent provides (if (retroDynamicLabel) songDynamicColor else MaterialTheme.colorScheme.primary),
             ) {
             val currentDensity = LocalDensity.current
             val windowInfo = LocalWindowInfo.current
@@ -833,7 +887,7 @@ class MainActivity : FragmentActivity() {
 
             CompositionLocalProvider(LocalDensity provides scaledDensity) {
                 val (glassSetting) = rememberPreference(LiquidGlassKey, defaultValue = true)
-                val glassPref = glassSetting && !retroStyle
+                val glassPref = glassSetting && !retroStyle && !discoStyle
                 val meshBackdrop = rememberLiquidBackdrop()
                 // The WebView on the login screen flickers if anything behind it keeps redrawing every frame.
                 var onLoginRoute by remember { mutableStateOf(false) }
@@ -843,12 +897,12 @@ class MainActivity : FragmentActivity() {
                     pureBlack = pureBlack,
                     intensity = dynamicBgIntensity,
                     speed = dynamicBgSpeed,
-                    enabled = dynamicBackground && !retroStyle,
-                    paused = onLoginRoute,
+                    enabled = dynamicBackground,
+                    paused = onLoginRoute || !StartupGate.dismissed,
                     style = dynamicBgStyle,
                     thumbnailUrl = currentSongThumbnailUrl,
                     coverBlur = dynamicBgBlur,
-                    solidColor = if (retroStyle) RetroPalette.Screen else appSolidColor,
+                    solidColor = appSolidColor,
                     albumOpacity = albumBgOpacity,
                     modifier = Modifier.fillMaxSize()
                 ) {
@@ -863,16 +917,18 @@ class MainActivity : FragmentActivity() {
                     val useRandomWallpaper = randomWallpaperActive && randomSlotSource != null
                     val wallpaperBackdrop = rememberLiquidBackdrop()
                     val hasWallpaper =
-                        !retroStyle &&
-                            !onLoginRoute &&
+                        !onLoginRoute &&
                             appBgMode == com.metrolist.music.constants.AppBackgroundMode.CUSTOM &&
                             (
                                 useRandomWallpaper ||
                                     (!randomWallpaperActive && wallpaperPath.isNotBlank() && java.io.File(wallpaperPath).exists())
                             )
                     Box(modifier = Modifier.fillMaxSize()) {
-                    if (retroStyle) {
+                    if (retroStyle && appBgMode == com.metrolist.music.constants.AppBackgroundMode.SOLID && appSolidColor == null) {
                         RetroTvBackground(modifier = Modifier.fillMaxSize())
+                    }
+                    if (discoStyle && appBgMode == com.metrolist.music.constants.AppBackgroundMode.SOLID && appSolidColor == null) {
+                        DiscoBackground(modifier = Modifier.fillMaxSize())
                     }
                     if (hasWallpaper) {
                         if (useRandomWallpaper) {
@@ -1033,9 +1089,29 @@ class MainActivity : FragmentActivity() {
                             bottomInset +
                                 (if (!showRail && shouldShowNavigationBar) navPadding else 0.dp) +
                                 (if (useNewMiniPlayerDesign) MiniPlayerBottomSpacing else 0.dp) +
-                                (if (retroStyle) RetroMiniPlayerHeight else MiniPlayerHeight),
+                                (if (retroStyle) RetroMiniPlayerHeight else if (discoStyle) DiscoMiniPlayerHeight else MiniPlayerHeight),
                         expandedBound = maxHeight,
                     )
+
+                LaunchedEffect(playerBottomSheetState) {
+                    TvRemote.menuPresses.collect {
+                        if (!playerBottomSheetState.isDismissed) {
+                            if (playerBottomSheetState.isExpanded) {
+                                playerBottomSheetState.collapseSoft()
+                            } else {
+                                playerBottomSheetState.expandSoft()
+                            }
+                        }
+                    }
+                }
+
+                LaunchedEffect(playerBottomSheetState) {
+                    TvRemote.rightEdgePresses.collect {
+                        if (!playerBottomSheetState.isDismissed && !playerBottomSheetState.isExpanded) {
+                            playerBottomSheetState.expandSoft()
+                        }
+                    }
+                }
 
                 val playerReadyState =
                     playerConnection?.service?.isPlayerReady?.collectAsStateWithLifecycle()
@@ -1051,6 +1127,7 @@ class MainActivity : FragmentActivity() {
                         showRail,
                         useNewMiniPlayerDesign,
                         retroStyle,
+                        discoStyle,
                     ) {
                         var bottom = bottomInset
                         if (shouldShowNavigationBar && !showRail) {
@@ -1059,7 +1136,7 @@ class MainActivity : FragmentActivity() {
                         if (!playerBottomSheetState.isDismissed) {
                             // Con canción sonando, el mini reproductor tapa el final de las listas: se suma también
                             // su separación con la barra de navegación y un pequeño margen para poder ver el último elemento entero.
-                            bottom += (if (retroStyle) RetroMiniPlayerHeight else MiniPlayerHeight) + (if (useNewMiniPlayerDesign) MiniPlayerBottomSpacing else 0.dp) + 16.dp
+                            bottom += (if (retroStyle) RetroMiniPlayerHeight else if (discoStyle) DiscoMiniPlayerHeight else MiniPlayerHeight) + (if (useNewMiniPlayerDesign) MiniPlayerBottomSpacing else 0.dp) + 16.dp
                         }
                         windowsInsets
                             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
@@ -1222,11 +1299,24 @@ class MainActivity : FragmentActivity() {
 
                 val baseBg = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
                 val (liquidGlassSetting) = rememberPreference(LiquidGlassKey, defaultValue = true)
-                val liquidGlassEnabled = liquidGlassSetting && !retroStyle
+                val liquidGlassEnabled = liquidGlassSetting && !retroStyle && !discoStyle
                 val liquidBackdrop = rememberLiquidBackdrop()
                 val glassBackdrop =
                     if (liquidGlassEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) liquidBackdrop else null
                 val artistNameAliases by ArtistNameAliases.aliases.collectAsStateWithLifecycle()
+                val retroWallpaper =
+                    remember(retroStyle, discoStyle, hasWallpaper, useRandomWallpaper, randomSlotSource, wallpaperPath, wallpaperOpacity, wallpaperBlur, appSolidColor) {
+                        if (retroStyle || discoStyle) {
+                            RetroWallpaper(
+                                path = if (!hasWallpaper) null else if (useRandomWallpaper) randomSlotSource else wallpaperPath,
+                                opacity = wallpaperOpacity,
+                                blur = wallpaperBlur,
+                                solid = appSolidColor,
+                            )
+                        } else {
+                            null
+                        }
+                    }
 
                 CompositionLocalProvider(
                     LocalDatabase provides database,
@@ -1240,6 +1330,7 @@ class MainActivity : FragmentActivity() {
                     LocalListenTogetherManager provides listenTogetherManager,
                     LocalChangelogState provides showChangelog,
                     LocalArtistNameAliases provides artistNameAliases,
+                    LocalRetroWallpaper provides retroWallpaper,
                     LocalLiquidBackdrop provides glassBackdrop,
                     com.metrolist.music.ui.component.LocalPlayerBackdrop provides
                         (if (glassBackdrop == null) null else if (hasWallpaper) wallpaperBackdrop else meshBackdrop),
@@ -1249,6 +1340,8 @@ class MainActivity : FragmentActivity() {
                                 appBgMode == com.metrolist.music.constants.AppBackgroundMode.ANIMATED_GRADIENT
                         ),
                 ) {
+                    UpdatePrompt()
+
                     if (showChangelog.value) {
                         ChangelogScreen(onDismiss = { showChangelog.value = false })
                     }
@@ -1505,6 +1598,7 @@ class MainActivity : FragmentActivity() {
                                                         if (progress > 0f ||
                                                             glassBackdrop != null ||
                                                             retroStyle ||
+                                                            discoStyle ||
                                                             (useNewMiniPlayerDesign && !shouldShowNavigationBar)
                                                         ) {
                                                             0f
@@ -1535,7 +1629,7 @@ class MainActivity : FragmentActivity() {
                                             .graphicsLayer {
                                                 val progress = playerBottomSheetState.progress
                                                 alpha =
-                                                    if (progress > 0f || glassBackdrop != null || retroStyle || (useNewMiniPlayerDesign && !shouldShowNavigationBar)) 0f else 1f
+                                                    if (progress > 0f || glassBackdrop != null || retroStyle || discoStyle || (useNewMiniPlayerDesign && !shouldShowNavigationBar)) 0f else 1f
                                             }.background(baseBg),
                                 )
                             }
@@ -1788,6 +1882,9 @@ class MainActivity : FragmentActivity() {
             }
                     if (retroStyle) {
                         RetroCrtOverlay()
+                    }
+                    if (discoStyle) {
+                        DiscoSparkleOverlay()
                     }
                     }
 

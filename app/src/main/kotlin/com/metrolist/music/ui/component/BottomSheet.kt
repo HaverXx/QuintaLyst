@@ -5,6 +5,13 @@
 
 package com.metrolist.music.ui.component
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import kotlinx.coroutines.delay
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -56,6 +63,7 @@ import kotlin.math.pow
  * Bottom Sheet
  * Modified from [ViMusic](https://github.com/vfsfitvnm/ViMusic)
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun BottomSheet(
     state: BottomSheetState,
@@ -141,9 +149,24 @@ fun BottomSheet(
 
         // main content
         if (!state.isCollapsed) {
+            val tvMode = LocalTvMode.current
+            val contentFocus = remember { FocusRequester() }
+            LaunchedEffect(tvMode, state.isExpanded) {
+                if (tvMode && state.isExpanded) {
+                    delay(100)
+                    runCatching { contentFocus.requestFocus() }
+                }
+            }
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
+                    .focusRequester(contentFocus)
+                    .focusProperties {
+                        onExit = {
+                            if (tvMode && state.isExpanded) cancelFocusChange()
+                        }
+                    }
+                    .focusGroup()
                     .graphicsLayer {
                         alpha = ((state.progress - 0.15f) * 4).coerceIn(0f, 1f)
                     },
@@ -152,9 +175,11 @@ fun BottomSheet(
         }
 
         if (!state.isExpanded && (onDismiss == null || !state.isDismissed)) {
+            val tvCollapsed = LocalTvMode.current
             Box(
                 modifier =
                 Modifier
+                    .focusProperties { if (tvCollapsed) canFocus = false }
                     .graphicsLayer {
                         alpha = 1f - (state.progress * 4).coerceAtMost(1f)
                     }.clickable(

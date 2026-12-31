@@ -782,9 +782,8 @@ private fun WordLevelLyrics(
                                 }
                             }
                         }
-                        // Efecto máquina de escribir: la palabra solo aparece cuando le toca en la canción.
-                        val baseAlpha = if (isWordSung || charLp > 0.99f) 1f else sungFactor.coerceIn(0f, 1f)
-                        drawText(letterLayouts[i], color = expressiveAccent.copy(alpha = if (wordIdx == -1) 0f else baseAlpha))
+                        val baseAlpha = if (isWordSung || charLp > 0.99f) 1f else focusedAlpha
+                        drawText(letterLayouts[i], color = expressiveAccent.copy(alpha = if (wordIdx == -1) focusedAlpha else baseAlpha))
                         if (!isWordSung && charLp > 0f && charLp < 1f) {
                             val fXL = charBounds.width * charLp
                             val eW = (charBounds.width * 0.45f).coerceAtLeast(1f)

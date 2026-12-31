@@ -18,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -30,9 +29,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
+import kotlin.math.roundToInt
 
 private const val CycleMillis = 4550
 private const val ActiveFraction = 0.8f
+private const val MorphSteps = 24
 
 private object LoadingShapes {
     private val polygons = listOf(
@@ -49,6 +50,23 @@ private object LoadingShapes {
         Morph(polygon, polygons[(index + 1) % polygons.size])
     }
 
+    val frames = morphs.map { morph ->
+        Array(MorphSteps + 1) { step ->
+            val cubics = morph.asCubics(FastOutSlowInEasing.transform(step / MorphSteps.toFloat()))
+            Path().apply {
+                moveTo(cubics.first().anchor0X, cubics.first().anchor0Y)
+                for (cubic in cubics) {
+                    cubicTo(
+                        cubic.control0X, cubic.control0Y,
+                        cubic.control1X, cubic.control1Y,
+                        cubic.anchor1X, cubic.anchor1Y,
+                    )
+                }
+                close()
+            }
+        }
+    }
+
     val centerX = polygons.map { it.centerX }.average().toFloat()
     val centerY = polygons.map { it.centerY }.average().toFloat()
 
@@ -62,7 +80,7 @@ private object LoadingShapes {
 fun MorphLoadingIndicator(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
-    size: Dp = 36.dp,
+    size: Dp = 20.dp,
 ) {
     val phase = rememberInfiniteTransition(label = "morphLoading").animateFloat(
         initialValue = 0f,
@@ -73,14 +91,12 @@ fun MorphLoadingIndicator(
         ),
         label = "morphLoadingPhase",
     )
-    val path = remember { Path() }
-
     Canvas(
         modifier = modifier
             .size(size)
             .graphicsLayer { rotationZ = phase.value * 360f },
     ) {
-        drawMorph(phase.value, path, color)
+        drawMorph(phase.value, color)
     }
 }
 
@@ -89,7 +105,7 @@ fun ContainedMorphLoadingIndicator(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     indicatorColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
-    size: Dp = 40.dp,
+    size: Dp = 24.dp,
 ) {
     Box(
         modifier = modifier
@@ -101,24 +117,12 @@ fun ContainedMorphLoadingIndicator(
     }
 }
 
-private fun DrawScope.drawMorph(phase: Float, path: Path, color: Color) {
+private fun DrawScope.drawMorph(phase: Float, color: Color) {
     val morphs = LoadingShapes.morphs
     val position = phase * morphs.size
     val index = position.toInt().coerceAtMost(morphs.lastIndex)
     val local = ((position - index - 0.15f) / 0.7f).coerceIn(0f, 1f)
-    val cubics = morphs[index].asCubics(FastOutSlowInEasing.transform(local))
-
-    path.rewind()
-    val first = cubics.first()
-    path.moveTo(first.anchor0X, first.anchor0Y)
-    for (cubic in cubics) {
-        path.cubicTo(
-            cubic.control0X, cubic.control0Y,
-            cubic.control1X, cubic.control1Y,
-            cubic.anchor1X, cubic.anchor1Y,
-        )
-    }
-    path.close()
+    val path = LoadingShapes.frames[index][(local * MorphSteps).roundToInt()]
 
     val factor = size.minDimension * ActiveFraction / LoadingShapes.extent
     withTransform({

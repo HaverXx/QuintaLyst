@@ -10,12 +10,10 @@ import com.metrolist.music.ui.component.GlassButton
 import android.os.Build
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,17 +22,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -84,7 +78,14 @@ import com.metrolist.music.constants.HidePlayerThumbnailKey
 import com.metrolist.music.constants.HideStatusBarOnFullscreenKey
 import com.metrolist.music.constants.LibraryFilter
 import com.metrolist.music.constants.LiquidGlassKey
+import com.metrolist.music.constants.DiscoStyleKey
+import com.metrolist.music.constants.RetroBoomboxColorKey
+import com.metrolist.music.constants.RetroBoomboxHandleKey
+import com.metrolist.music.constants.RetroBoomboxLedKey
+import com.metrolist.music.constants.RetroBoomboxPulseKey
+import com.metrolist.music.constants.RetroBoomboxStyleKey
 import com.metrolist.music.constants.RetroDynamicLabelKey
+import com.metrolist.music.constants.RetroLabelCoverKey
 import com.metrolist.music.constants.RetroStyleKey
 import com.metrolist.music.constants.PlayerGlassOpacityKey
 import com.metrolist.music.constants.ListenTogetherInTopBarKey
@@ -162,6 +163,8 @@ import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.PlayerSliderTrack
 import com.metrolist.music.ui.component.SquigglySlider
 import com.metrolist.music.ui.component.WavySlider
+import com.metrolist.music.ui.component.RetroBoomboxLed
+import com.metrolist.music.ui.component.RetroBoomboxStyle
 import com.metrolist.music.ui.theme.DefaultThemeColor
 import com.metrolist.music.ui.theme.PlayerSliderColors
 import com.metrolist.music.ui.utils.backToMain
@@ -277,9 +280,45 @@ fun AppearanceSettings(
             RetroDynamicLabelKey,
             defaultValue = true,
         )
-    val appStyle = if (retroStyle) 2 else if (liquidGlass) 1 else 0
+    val (retroLabelCover, onRetroLabelCoverChange) =
+        rememberPreference(
+            RetroLabelCoverKey,
+            defaultValue = true,
+        )
+    val (retroBoomboxStyle, onRetroBoomboxStyleChange) =
+        rememberEnumPreference(
+            RetroBoomboxStyleKey,
+            defaultValue = RetroBoomboxStyle.CLASSIC,
+        )
+    val (retroBoomboxColor, onRetroBoomboxColorChange) =
+        rememberPreference(
+            RetroBoomboxColorKey,
+            defaultValue = 0,
+        )
+    val (retroBoomboxLed, onRetroBoomboxLedChange) =
+        rememberEnumPreference(
+            RetroBoomboxLedKey,
+            defaultValue = RetroBoomboxLed.STYLE,
+        )
+    val (retroBoomboxHandle, onRetroBoomboxHandleChange) =
+        rememberPreference(
+            RetroBoomboxHandleKey,
+            defaultValue = true,
+        )
+    val (retroBoomboxPulse, onRetroBoomboxPulseChange) =
+        rememberPreference(
+            RetroBoomboxPulseKey,
+            defaultValue = true,
+        )
+    val (discoStyle, onDiscoStyleChange) =
+        rememberPreference(
+            DiscoStyleKey,
+            defaultValue = false,
+        )
+    val appStyle = if (retroStyle) 2 else if (discoStyle) 3 else if (liquidGlass) 1 else 0
     val onAppStyleSelected: (Int) -> Unit = { style ->
         onRetroStyleChange(style == 2)
+        onDiscoStyleChange(style == 3)
         onLiquidGlassChange(style == 1)
     }
     val (miniPlayerDim, onMiniPlayerDimChange) =
@@ -1301,46 +1340,18 @@ fun AppearanceSettings(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(bottom = 8.dp),
                                 )
-                                LazyRow(
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    contentPadding = PaddingValues(vertical = 4.dp),
-                                ) {
-                                    items(PaletteColors) { palette ->
-                                        val isDynamicPalette = palette.seedColor == Color.Transparent
-                                        val isSelected = if (isDynamicPalette) {
-                                            selectedThemeColorInt == DefaultThemeColor.toArgb()
-                                        } else {
-                                            selectedThemeColorInt == palette.seedColor.toArgb()
-                                        }
-                                        val color = if (isDynamicPalette) MaterialTheme.colorScheme.primary else palette.seedColor
-                                        Box(
-                                            modifier = Modifier
-                                                .size(36.dp)
-                                                .clip(CircleShape)
-                                                .background(color)
-                                                .border(
-                                                    width = if (isSelected) 3.dp else 1.dp,
-                                                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.White.copy(alpha = 0.35f),
-                                                    shape = CircleShape,
-                                                )
-                                                .clickable {
-                                                    val colorToSave = if (isDynamicPalette) DefaultThemeColor else palette.seedColor
-                                                    onSelectedThemeColorChange(colorToSave.toArgb())
-                                                    onDynamicThemeChange(isDynamicPalette)
-                                                },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            if (isSelected) {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.check),
-                                                    contentDescription = null,
-                                                    tint = if (color.luminance() > 0.5f) Color.Black else Color.White,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                AccentColorPicker(
+                                    color = selectedThemeColorInt,
+                                    dynamic = !isUsingCustomColor,
+                                    onDynamicSelected = {
+                                        onSelectedThemeColorChange(DefaultThemeColor.toArgb())
+                                        onDynamicThemeChange(true)
+                                    },
+                                    onColorSelected = {
+                                        onSelectedThemeColorChange(it)
+                                        onDynamicThemeChange(false)
+                                    },
+                                )
                             }
                         },
                     ),
@@ -1584,7 +1595,130 @@ fun AppearanceSettings(
                                 onClick = { onRetroDynamicLabelChange(!retroDynamicLabel) },
                             ),
                         )
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.nav_bar),
+                                title = { Text(stringResource(R.string.retro_label_cover)) },
+                                description = { Text(stringResource(R.string.retro_label_cover_desc)) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = retroLabelCover,
+                                        onCheckedChange = onRetroLabelCoverChange,
+                                        thumbContent = {
+                                            Icon(
+                                                painter =
+                                                    painterResource(
+                                                        id = if (retroLabelCover) R.drawable.check else R.drawable.close,
+                                                    ),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(SwitchDefaults.IconSize),
+                                            )
+                                        },
+                                    )
+                                },
+                                onClick = { onRetroLabelCoverChange(!retroLabelCover) },
+                            ),
+                        )
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.album),
+                                title = { Text(stringResource(R.string.retro_boombox_style)) },
+                                description = {
+                                    RetroBoomboxStylePicker(
+                                        style = retroBoomboxStyle,
+                                        color = retroBoomboxColor,
+                                        led = retroBoomboxLed,
+                                        onStyleChange = onRetroBoomboxStyleChange,
+                                    )
+                                },
+                            ),
+                        )
+                        if (retroBoomboxStyle != RetroBoomboxStyle.NONE) {
+                            add(
+                                Material3SettingsItem(
+                                    icon = painterResource(R.drawable.palette),
+                                    title = { Text(stringResource(R.string.retro_boombox_color)) },
+                                    description = {
+                                        RetroBoomboxColorPicker(
+                                            color = retroBoomboxColor,
+                                            onColorChange = onRetroBoomboxColorChange,
+                                        )
+                                    },
+                                ),
+                            )
+                        }
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.equalizer),
+                                title = { Text(stringResource(R.string.retro_boombox_led)) },
+                                description = {
+                                    RetroBoomboxLedPicker(
+                                        led = retroBoomboxLed,
+                                        onLedChange = onRetroBoomboxLedChange,
+                                    )
+                                },
+                            ),
+                        )
+                        if (retroBoomboxStyle != RetroBoomboxStyle.NONE) {
+                            add(
+                                Material3SettingsItem(
+                                    icon = painterResource(R.drawable.nav_bar),
+                                    title = { Text(stringResource(R.string.retro_boombox_handle)) },
+                                    description = { Text(stringResource(R.string.retro_boombox_handle_desc)) },
+                                    trailingContent = {
+                                        Switch(
+                                            checked = retroBoomboxHandle,
+                                            onCheckedChange = onRetroBoomboxHandleChange,
+                                            thumbContent = {
+                                                Icon(
+                                                    painter =
+                                                        painterResource(
+                                                            id = if (retroBoomboxHandle) R.drawable.check else R.drawable.close,
+                                                        ),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                                                )
+                                            },
+                                        )
+                                    },
+                                    onClick = { onRetroBoomboxHandleChange(!retroBoomboxHandle) },
+                                ),
+                            )
+                        }
+                        add(
+                            Material3SettingsItem(
+                                icon = painterResource(R.drawable.music_note),
+                                title = { Text(stringResource(R.string.retro_boombox_pulse)) },
+                                description = { Text(stringResource(R.string.retro_boombox_pulse_desc)) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = retroBoomboxPulse,
+                                        onCheckedChange = onRetroBoomboxPulseChange,
+                                        thumbContent = {
+                                            Icon(
+                                                painter =
+                                                    painterResource(
+                                                        id = if (retroBoomboxPulse) R.drawable.check else R.drawable.close,
+                                                    ),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(SwitchDefaults.IconSize),
+                                            )
+                                        },
+                                    )
+                                },
+                                onClick = { onRetroBoomboxPulseChange(!retroBoomboxPulse) },
+                            ),
+                        )
                     }
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.album),
+                            title = { Text(stringResource(R.string.disco_style)) },
+                            description = { Text(stringResource(R.string.disco_style_desc)) },
+                            trailingContent = { RadioButton(selected = appStyle == 3, onClick = null) },
+                            onClick = { onAppStyleSelected(3) },
+                        ),
+                    )
                 },
         )
 

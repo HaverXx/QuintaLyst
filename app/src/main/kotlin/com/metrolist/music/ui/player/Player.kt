@@ -5,6 +5,12 @@
 
 package com.metrolist.music.ui.player
 
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.foundation.focusable
 import androidx.activity.compose.BackHandler
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -190,8 +196,10 @@ import com.metrolist.music.ui.component.liquidGlass
 import com.metrolist.music.ui.component.LocalLiquidBackdrop
 import com.metrolist.music.ui.component.LiquidGlassButton
 import com.metrolist.music.ui.component.LocalRetroSheetProgress
+import com.metrolist.music.ui.component.DiscoPlayerBackground
+import com.metrolist.music.ui.component.LocalDiscoStyle
 import com.metrolist.music.ui.component.LocalRetroStyle
-import com.metrolist.music.ui.component.RetroTvBackground
+import com.metrolist.music.ui.component.RetroPlayerBackground
 import com.metrolist.music.ui.component.GlassButton
 import com.metrolist.music.ui.component.GlassOutlinedButton
 import com.metrolist.music.ui.component.liquidGlassSource
@@ -239,6 +247,7 @@ fun BottomSheetPlayer(
     val bottomSheetPageState = LocalBottomSheetPageState.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val retro = LocalRetroStyle.current
+    val disco = LocalDiscoStyle.current
 
     val (useNewPlayerDesign, onUseNewPlayerDesignChange) =
         rememberPreference(
@@ -309,7 +318,7 @@ fun BottomSheetPlayer(
 
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val isKeepScreenOn by rememberPreference(KeepScreenOn, false)
-    val keepScreenOn = isPlaying && isKeepScreenOn
+    val keepScreenOn = (isPlaying && isKeepScreenOn) || showInlineLyrics
 
     DisposableEffect(playerBackground, state.isExpanded, useDarkTheme, keepScreenOn, isFullScreen, hideStatusBarOnFullscreen) {
         val window = (context as? android.app.Activity)?.window
@@ -912,8 +921,12 @@ fun BottomSheetPlayer(
         backgroundFollowsSheet = playerBackdrop != null,
         collapsedCornerRadius = 0.dp,
         background = bg@{
-            if (retro) {
-                RetroTvBackground(modifier = Modifier.fillMaxSize())
+            if (retro && !isDynamicMeshActive && playerBackground == PlayerBackgroundStyle.DEFAULT) {
+                RetroPlayerBackground(active = !state.isCollapsed, modifier = Modifier.fillMaxSize())
+                return@bg
+            }
+            if (disco && !isDynamicMeshActive && playerBackground == PlayerBackgroundStyle.DEFAULT) {
+                DiscoPlayerBackground(active = !state.isCollapsed, modifier = Modifier.fillMaxSize())
                 return@bg
             }
             Box(
@@ -1323,7 +1336,7 @@ fun BottomSheetPlayer(
                                     modifier = Modifier.size(42.dp),
                                 ) {
                                     Icon(
-                                        painter = painterResource(R.drawable.fullscreen),
+                                        painter = painterResource(if (isFullScreen) R.drawable.fullscreen_exit else R.drawable.fullscreen),
                                         contentDescription = null,
                                         tint = Color.White,
                                         modifier = Modifier.size(22.dp),
@@ -1423,7 +1436,7 @@ fun BottomSheetPlayer(
                                 modifier = Modifier.size(42.dp),
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.fullscreen),
+                                    painter = painterResource(if (isFullScreen) R.drawable.fullscreen_exit else R.drawable.fullscreen),
                                     contentDescription = null,
                                     tint = Color.White,
                                     modifier = Modifier.size(22.dp),
@@ -1503,6 +1516,30 @@ fun BottomSheetPlayer(
 
             Spacer(Modifier.height(24.dp))
 
+            Box(
+                modifier =
+                    Modifier
+                        .onPreviewKeyEvent { event ->
+                            val step =
+                                when (event.key) {
+                                    Key.DirectionLeft -> -10_000L
+                                    Key.DirectionRight -> 10_000L
+                                    else -> return@onPreviewKeyEvent false
+                                }
+                            if (isListenTogetherGuest || duration == C.TIME_UNSET) return@onPreviewKeyEvent false
+                            if (event.type == KeyEventType.KeyDown) {
+                                val target = (position + step).coerceIn(0L, duration.coerceAtLeast(0L))
+                                if (isCasting) {
+                                    castHandler?.seekTo(target)
+                                    lastManualSeekTime = System.currentTimeMillis()
+                                } else {
+                                    playerConnection.player.seekTo(target)
+                                }
+                                position = target
+                            }
+                            true
+                        }.then(if (sliderStyle == SliderStyle.WAVY) Modifier.focusable() else Modifier),
+            ) {
             when (sliderStyle) {
                 SliderStyle.DEFAULT -> {
                     Slider(
@@ -1622,6 +1659,7 @@ fun BottomSheetPlayer(
                         modifier = Modifier.padding(horizontal = PlayerHorizontalPadding),
                     )
                 }
+            }
             }
 
             Spacer(Modifier.height(4.dp))

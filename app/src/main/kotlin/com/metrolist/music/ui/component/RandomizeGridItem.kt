@@ -114,7 +114,7 @@ fun RandomizeGridItem(
         Box(modifier = Modifier.alpha(loadingAlpha)) {
             MorphLoadingIndicator(
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
-                size = 36.dp,
+                size = 20.dp,
             )
         }
     }

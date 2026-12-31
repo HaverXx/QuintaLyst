@@ -126,7 +126,7 @@ fun PlaylistPage() {
                         style = TextStyle(color = Color.Black, fontWeight = FontWeight.Bold)
                     )
                     is PlaylistCreationState.Creating -> CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(16.dp),
                         color = Color.Black,
                         strokeWidth = 2.dp
                     )

@@ -371,7 +371,7 @@ fun BackupAndRestore(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
                     )
                     Spacer(modifier = Modifier.size(16.dp))

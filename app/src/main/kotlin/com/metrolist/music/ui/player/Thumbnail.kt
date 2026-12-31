@@ -83,6 +83,8 @@ import com.metrolist.music.constants.SwipeThumbnailKey
 import com.metrolist.music.constants.ThumbnailCornerRadius
 import com.metrolist.music.listentogether.RoomRole
 import com.metrolist.music.ui.component.CastButton
+import com.metrolist.music.ui.component.DiscoPlayerTurntable
+import com.metrolist.music.ui.component.LocalDiscoStyle
 import com.metrolist.music.ui.component.LocalRetroStyle
 import com.metrolist.music.ui.component.RetroBoombox
 import com.metrolist.music.utils.rememberEnumPreference
@@ -208,6 +210,10 @@ fun Thumbnail(
     val playerConnection = LocalPlayerConnection.current ?: return
     if (LocalRetroStyle.current) {
         RetroBoombox(modifier = modifier)
+        return
+    }
+    if (LocalDiscoStyle.current) {
+        DiscoPlayerTurntable(modifier = modifier)
         return
     }
     val context = LocalContext.current

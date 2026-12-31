@@ -26,18 +26,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.FloatState
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -77,7 +81,9 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -88,20 +94,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.metrolist.music.LocalListenTogetherManager
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.constants.RetroLabelCoverKey
 import com.metrolist.music.constants.SwipeSensitivityKey
 import com.metrolist.music.constants.SwipeThumbnailKey
 import com.metrolist.music.playback.audio.AudioLevelMeter
 import com.metrolist.music.utils.rememberPreference
 import java.util.Random
 import kotlin.math.abs
-import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -111,6 +117,16 @@ val LocalRetroStyle = compositionLocalOf { false }
 val LocalRetroAccent = compositionLocalOf { RetroPalette.Orange }
 
 val LocalRetroSheetProgress = compositionLocalOf<() -> Float> { { 1f } }
+
+@Immutable
+class RetroWallpaper(
+    val path: String?,
+    val opacity: Float,
+    val blur: Float,
+    val solid: Color?,
+)
+
+val LocalRetroWallpaper = compositionLocalOf<RetroWallpaper?> { null }
 
 object RetroPalette {
     val Screen = Color(0xFF040807)
@@ -242,10 +258,11 @@ fun Modifier.retroKey(
     lit: Boolean = false,
     litColor: Color = RetroPalette.Orange,
     led: Boolean = false,
+    ledColor: Color = RetroPalette.Phosphor,
 ): Modifier {
     val face =
         when {
-            lit -> listOf(lerp(litColor, Color.White, 0.22f), litColor)
+            lit -> retroLitFace(litColor)
             pressed -> listOf(RetroPalette.PlasticDark, RetroPalette.Plastic)
             else -> listOf(RetroPalette.PlasticLight, RetroPalette.Plastic)
         }
@@ -263,7 +280,7 @@ fun Modifier.retroKey(
             if (led) {
                 Modifier.drawBehind {
                     drawCircle(
-                        RetroPalette.Phosphor,
+                        ledColor,
                         radius = 2.5.dp.toPx(),
                         center = Offset(size.width - 9.dp.toPx(), 9.dp.toPx()),
                     )
@@ -272,6 +289,12 @@ fun Modifier.retroKey(
                 Modifier
             },
         )
+}
+
+private fun retroLitFace(color: Color): List<Color> {
+    val luminance = color.luminance()
+    val base = if (luminance > 0.3f) lerp(color, Color.Black, (1f - 0.3f / luminance).coerceIn(0f, 0.7f)) else color
+    return listOf(lerp(base, Color.White, 0.18f), base)
 }
 
 fun Modifier.retroDeck(): Modifier {
@@ -299,6 +322,38 @@ fun RetroTvBackground(modifier: Modifier = Modifier) {
                     onDrawBehind { drawRect(glow) }
                 },
     )
+}
+
+@Composable
+fun RetroPlayerBackground(
+    active: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val wallpaper = LocalRetroWallpaper.current
+    Box(modifier = modifier.fillMaxSize().background(RetroPalette.Screen)) {
+        if (active) {
+            when {
+                wallpaper?.path != null ->
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        AppWallpaper(path = wallpaper.path, opacity = wallpaper.opacity, blur = wallpaper.blur, backdrop = null)
+                        Box(
+                            modifier =
+                                Modifier.fillMaxSize().background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            RetroPalette.Screen.copy(alpha = 0.4f),
+                                            RetroPalette.Glow.copy(alpha = 0.3f),
+                                            RetroPalette.Screen.copy(alpha = 0.65f),
+                                        ),
+                                    ),
+                                ),
+                        )
+                    }
+                wallpaper?.solid != null -> Box(modifier = Modifier.fillMaxSize().background(wallpaper.solid))
+                else -> RetroTvBackground(modifier = Modifier.fillMaxSize())
+            }
+        }
+    }
 }
 
 private fun createNoiseTile(): ImageBitmap {
@@ -412,7 +467,7 @@ private fun RetroTransportKey(
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val accent = LocalRetroAccent.current
+    val accent = MaterialTheme.colorScheme.primary
     Box(
         modifier =
             Modifier
@@ -503,7 +558,9 @@ fun RetroMiniPlayer(modifier: Modifier = Modifier) {
                 },
     ) {
         val keyColumn = 44.dp
-        val cassetteWidth = minOf(maxWidth - 32.dp - keyColumn - 8.dp, 300.dp)
+        val bottomInset = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+        val cassetteWidth =
+            minOf(maxWidth - 32.dp - keyColumn - 8.dp, 300.dp, (maxHeight - 8.dp - bottomInset) * 1.65f).coerceAtLeast(120.dp)
         Row(
             modifier =
                 Modifier
@@ -517,6 +574,7 @@ fun RetroMiniPlayer(modifier: Modifier = Modifier) {
                 width = cassetteWidth,
                 title = mediaMetadata?.title.orEmpty(),
                 artist = mediaMetadata?.artists?.joinToString { it.name }.orEmpty(),
+                coverUrl = mediaMetadata?.thumbnailUrl,
                 tape = { tape.floatValue },
                 reelAngle = { angle.floatValue },
             )
@@ -543,6 +601,7 @@ fun RetroCassette(
     width: Dp,
     title: String,
     artist: String,
+    coverUrl: String?,
     tape: () -> Float,
     reelAngle: () -> Float,
     modifier: Modifier = Modifier,
@@ -552,9 +611,25 @@ fun RetroCassette(
     val titleSize = with(density) { (width * 0.062f).toSp() }
     val artistSize = with(density) { (width * 0.047f).toSp() }
     val accent = animateColorAsState(LocalRetroAccent.current, tween(600), label = "retroAccent")
+    val showCover by rememberPreference(RetroLabelCoverKey, true)
+    val withCover = showCover && coverUrl != null
+    val textStart = if (withCover) 0.26f else 0.10f
     Box(modifier = modifier.size(width, height)) {
-        Canvas(modifier = Modifier.fillMaxSize()) { drawCassette(tape(), reelAngle(), accent.value) }
-        Column(modifier = Modifier.offset(x = width * 0.10f, y = height * 0.15f).width(width * 0.80f)) {
+        Canvas(modifier = Modifier.fillMaxSize()) { drawCassette(tape(), reelAngle(), accent.value, textStart) }
+        if (withCover) {
+            AsyncImage(
+                model = coverUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier
+                        .offset(x = width * 0.09f, y = height * 0.16f)
+                        .size(height * 0.23f)
+                        .clip(RoundedCornerShape(3.dp))
+                        .border(1.dp, RetroPalette.Ink.copy(alpha = 0.35f), RoundedCornerShape(3.dp)),
+            )
+        }
+        Column(modifier = Modifier.offset(x = width * textStart, y = height * 0.15f).width(width * (0.90f - textStart))) {
             Text(
                 text = title,
                 fontFamily = FontFamily.Cursive,
@@ -580,6 +655,7 @@ private fun DrawScope.drawCassette(
     tape: Float,
     angle: Float,
     accent: Color,
+    textStart: Float,
 ) {
     val w = size.width
     val h = size.height
@@ -602,8 +678,8 @@ private fun DrawScope.drawCassette(
         drawRect(accent, Offset(0f, h * 0.07f), Size(w, h * 0.065f))
         drawRect(lerp(accent, Color.Black, 0.35f), Offset(0f, h * 0.135f), Size(w, h * 0.012f))
         val ink = RetroPalette.Ink.copy(alpha = 0.22f)
-        drawLine(ink, Offset(w * 0.10f, h * 0.28f), Offset(w * 0.90f, h * 0.28f), w * 0.003f)
-        drawLine(ink, Offset(w * 0.10f, h * 0.38f), Offset(w * 0.90f, h * 0.38f), w * 0.003f)
+        drawLine(ink, Offset(w * textStart, h * 0.28f), Offset(w * 0.90f, h * 0.28f), w * 0.003f)
+        drawLine(ink, Offset(w * textStart, h * 0.38f), Offset(w * 0.90f, h * 0.38f), w * 0.003f)
     }
     val windowLeft = w * 0.20f
     val windowTop = h * 0.40f
@@ -665,207 +741,4 @@ private fun DrawScope.drawReel(
             drawRect(white, Offset(center.x + hub * 0.34f, center.y - hub * 0.08f), Size(hub * 0.3f, hub * 0.16f))
         }
     }
-}
-
-@Composable
-fun RetroBoombox(modifier: Modifier = Modifier) {
-    val playerConnection = LocalPlayerConnection.current ?: return
-    val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
-    val isPlaying by playerConnection.isPlaying.collectAsState()
-    val audio = rememberRetroAudio(isPlaying)
-    val angle = rememberReelAngle(isPlaying, audio)
-    val tape = rememberTapeProgress()
-    val sheetProgress = LocalRetroSheetProgress.current
-
-    BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val bodyWidth = minOf(maxWidth - 24.dp, maxHeight / 0.64f, 460.dp).coerceAtLeast(180.dp)
-        val handleHeight = bodyWidth * 0.06f
-        val bodyHeight = bodyWidth * 0.56f
-        val windowWidth = bodyWidth * 0.38f
-        val windowHeight = bodyWidth * 0.27f
-        Box(
-            modifier =
-                Modifier
-                    .size(bodyWidth, handleHeight + bodyHeight)
-                    .graphicsLayer {
-                        val pulse = 1f + 0.012f * audio.beat
-                        scaleX = pulse
-                        scaleY = pulse
-                    },
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) { drawBoomboxBody(audio, handleHeight.toPx()) }
-            Box(
-                modifier =
-                    Modifier
-                        .offset(x = bodyWidth * 0.31f, y = handleHeight + bodyWidth * 0.14f)
-                        .size(windowWidth, windowHeight)
-                        .clip(RoundedCornerShape(bodyWidth * 0.015f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                RetroCassette(
-                    width = windowWidth * 0.96f,
-                    title = mediaMetadata?.title.orEmpty(),
-                    artist = mediaMetadata?.artists?.joinToString { it.name }.orEmpty(),
-                    tape = { tape.floatValue },
-                    reelAngle = { angle.floatValue },
-                    modifier =
-                        Modifier.graphicsLayer {
-                            val t = ((sheetProgress() - 0.3f) / 0.7f).coerceIn(0f, 1f)
-                            translationY = (1f - t * t * (3f - 2f * t)) * size.height * 1.2f
-                        },
-                )
-            }
-            Canvas(modifier = Modifier.fillMaxSize()) { drawBoomboxFront(handleHeight.toPx()) }
-        }
-    }
-}
-
-private fun DrawScope.drawBoomboxBody(
-    audio: RetroAudioState,
-    handleHeight: Float,
-) {
-    val w = size.width
-    val h = size.height
-    val bodyHeight = h - handleHeight
-    drawRoundRect(
-        color = Color(0xFF101013),
-        topLeft = Offset(w * 0.20f, w * 0.012f),
-        size = Size(w * 0.60f, handleHeight * 1.8f),
-        cornerRadius = CornerRadius(handleHeight),
-        style = Stroke(w * 0.022f),
-    )
-    drawRoundRect(
-        brush = Brush.verticalGradient(listOf(Color(0xFFB9BBC1), Color(0xFF6B6D74)), startY = handleHeight, endY = h),
-        topLeft = Offset(0f, handleHeight),
-        size = Size(w, bodyHeight),
-        cornerRadius = CornerRadius(w * 0.05f),
-    )
-    drawRoundRect(
-        color = Color(0xFF25252A),
-        topLeft = Offset(0f, handleHeight),
-        size = Size(w, bodyHeight),
-        cornerRadius = CornerRadius(w * 0.05f),
-        style = Stroke(w * 0.008f),
-    )
-    val panelWidth = w * 0.24f
-    val panelTop = handleHeight + w * 0.035f
-    val panelHeight = bodyHeight - w * 0.07f
-    listOf(w * 0.03f, w * 0.73f).forEach { left ->
-        drawRoundRect(Color(0xFF0C0C0F), Offset(left, panelTop), Size(panelWidth, panelHeight), CornerRadius(w * 0.03f))
-        val cx = left + panelWidth / 2f
-        val wooferY = panelTop + panelHeight * 0.62f
-        val wooferCenter = Offset(cx, wooferY)
-        val radius = panelWidth * 0.43f * (1f + 0.05f * audio.bass + 0.04f * audio.beat)
-        drawCircle(Color(0xFF1B1B20), radius * 1.12f, wooferCenter)
-        drawCircle(
-            brush = Brush.radialGradient(listOf(Color(0xFF4A4A52), Color(0xFF111114)), center = wooferCenter, radius = radius),
-            radius = radius,
-            center = wooferCenter,
-        )
-        drawCircle(Color(0xFF6A6A73).copy(alpha = 0.5f), radius * 0.98f, wooferCenter, style = Stroke(w * 0.006f))
-        drawCircle(Color(0xFF2A2A30), radius * 0.34f * (1f + 0.15f * audio.bass), wooferCenter)
-        if (audio.beat > 0f) {
-            drawCircle(
-                RetroPalette.Amber.copy(alpha = 0.55f * audio.beat),
-                radius * 1.14f,
-                wooferCenter,
-                style = Stroke(w * 0.01f),
-            )
-        }
-        val tweeterCenter = Offset(cx, panelTop + panelHeight * 0.2f)
-        val tweeterRadius = panelWidth * 0.17f * (1f + 0.1f * audio.level)
-        drawCircle(Color(0xFF1B1B20), tweeterRadius * 1.2f, tweeterCenter)
-        drawCircle(
-            brush =
-                Brush.radialGradient(
-                    listOf(Color(0xFF5A5A63), Color(0xFF131316)),
-                    center = tweeterCenter,
-                    radius = tweeterRadius,
-                ),
-            radius = tweeterRadius,
-            center = tweeterCenter,
-        )
-    }
-    val centerLeft = w * 0.30f
-    val centerWidth = w * 0.40f
-    val displayTop = handleHeight + w * 0.035f
-    val displayHeight = w * 0.08f
-    drawRoundRect(Color(0xFF07110D), Offset(centerLeft, displayTop), Size(centerWidth, displayHeight), CornerRadius(w * 0.012f))
-    val bars = 14
-    val gap = centerWidth * 0.02f
-    val barWidth = (centerWidth - gap * (bars + 1)) / bars
-    val segment = displayHeight * 0.14f
-    repeat(bars) { i ->
-        val mix = i / (bars - 1f)
-        val value =
-            ((audio.bass + (audio.level - audio.bass) * mix) * (0.7f + 0.3f * sin(audio.clock * 7f + i * 1.7f)))
-                .coerceIn(0f, 1f)
-        val lit = ceil(value * 5f).toInt()
-        repeat(5) { s ->
-            val color =
-                when {
-                    s >= 4 -> RetroPalette.Red
-                    s == 3 -> RetroPalette.Amber
-                    else -> RetroPalette.Phosphor
-                }
-            drawRect(
-                color.copy(alpha = if (s < lit) 1f else 0.12f),
-                Offset(
-                    centerLeft + gap + i * (barWidth + gap),
-                    displayTop + displayHeight - displayHeight * 0.1f - (s + 1) * segment * 1.18f,
-                ),
-                Size(barWidth, segment),
-            )
-        }
-    }
-    drawRoundRect(
-        Color(0xFF050507),
-        Offset(w * 0.31f, handleHeight + w * 0.14f),
-        Size(w * 0.38f, w * 0.27f),
-        CornerRadius(w * 0.015f),
-    )
-    val stripTop = handleHeight + w * 0.43f
-    val keyWidth = centerWidth / 5f
-    repeat(5) { i ->
-        drawRoundRect(
-            brush =
-                Brush.verticalGradient(
-                    listOf(Color(0xFF55555C), Color(0xFF26262B)),
-                    startY = stripTop,
-                    endY = stripTop + w * 0.08f,
-                ),
-            topLeft = Offset(centerLeft + i * keyWidth + keyWidth * 0.08f, stripTop),
-            size = Size(keyWidth * 0.84f, w * 0.08f),
-            cornerRadius = CornerRadius(w * 0.008f),
-        )
-    }
-}
-
-private fun DrawScope.drawBoomboxFront(handleHeight: Float) {
-    val w = size.width
-    val left = w * 0.31f
-    val top = handleHeight + w * 0.14f
-    val windowWidth = w * 0.38f
-    val windowHeight = w * 0.27f
-    drawRect(
-        Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent), startY = top, endY = top + windowHeight * 0.18f),
-        Offset(left, top),
-        Size(windowWidth, windowHeight * 0.18f),
-    )
-    val glare =
-        Path().apply {
-            moveTo(left + windowWidth * 0.08f, top)
-            lineTo(left + windowWidth * 0.42f, top)
-            lineTo(left + windowWidth * 0.14f, top + windowHeight)
-            lineTo(left, top + windowHeight)
-            close()
-        }
-    drawPath(glare, Color.White.copy(alpha = 0.08f))
-    drawRoundRect(
-        RetroPalette.Metal.copy(alpha = 0.8f),
-        Offset(left, top),
-        Size(windowWidth, windowHeight),
-        CornerRadius(w * 0.015f),
-        Stroke(w * 0.008f),
-    )
 }

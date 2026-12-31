@@ -21,6 +21,7 @@ object AudioLevelMeter {
     private const val MASK = 255L
     private const val OUTPUT_DELAY_NANOS = 190_000_000L
     private const val MAX_AGE_NANOS = 150_000_000L
+    private const val MAX_LEAD_NANOS = 1_000_000_000L
 
     @Volatile
     var enabled = false
@@ -39,13 +40,18 @@ object AudioLevelMeter {
         low: Float,
         nanos: Long,
     ) {
-        val stamp = maxOf(nanos, lastStamp + SLICE_NANOS)
+        val stamp = if (lastStamp - nanos > MAX_LEAD_NANOS) nanos else maxOf(nanos, lastStamp + SLICE_NANOS)
         lastStamp = stamp
         val index = (head and MASK).toInt()
         times[index] = stamp
         levels[index] = level
         lows[index] = low
         head += 1
+    }
+
+    @Synchronized
+    fun reset() {
+        lastStamp = 0L
     }
 
     fun read(
@@ -143,12 +149,16 @@ class AudioLevelAudioProcessor : BaseAudioProcessor() {
         framesInWindow = 0
     }
 
-    override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) = resetWindow()
+    override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        resetWindow()
+        AudioLevelMeter.reset()
+    }
 
     override fun onReset() {
         channelCount = 0
         analysable = false
         resetWindow()
+        AudioLevelMeter.reset()
     }
 
     private companion object {

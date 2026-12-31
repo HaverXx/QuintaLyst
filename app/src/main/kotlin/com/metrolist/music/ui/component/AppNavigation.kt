@@ -104,6 +104,8 @@ fun AppNavigationRail(
     val containerColor =
         if (LocalRetroStyle.current) {
             RetroPalette.Plastic
+        } else if (LocalDiscoStyle.current) {
+            DiscoPalette.Panel
         } else if (pureBlack) {
             Color.Black
         } else {
@@ -192,6 +194,19 @@ fun AppNavigationBar(
 ) {
     if (LocalRetroStyle.current) {
         RetroNavigationBar(
+            navigationItems = navigationItems,
+            currentRoute = currentRoute,
+            onItemClick = onItemClick,
+            modifier = modifier,
+            slimNav = slimNav,
+            onSearchLongClick = onSearchLongClick,
+            onHomeLongHold = onHomeLongHold,
+        )
+        return
+    }
+
+    if (LocalDiscoStyle.current) {
+        DiscoNavigationBar(
             navigationItems = navigationItems,
             currentRoute = currentRoute,
             onItemClick = onItemClick,
@@ -400,6 +415,7 @@ private fun RetroNavigationBar(
             navigationItems.indexOfFirst { isRouteSelected(currentRoute, it.route, navigationItems) }
         }
     val keyShape = RoundedCornerShape(10.dp)
+    val accent = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = modifier.fillMaxWidth().retroDeck(),
@@ -424,7 +440,7 @@ private fun RetroNavigationBar(
                     screen = screen,
                     isSelected = isSelected,
                     showLabel = !slimNav,
-                    selectedColor = RetroPalette.Amber,
+                    selectedColor = accent,
                     unselectedColor = RetroPalette.Cream.copy(alpha = 0.85f),
                     longPressDelayMs = if (isHomeHoldItem) 15_000L else null,
                     onLongPress =
@@ -438,7 +454,67 @@ private fun RetroNavigationBar(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .retroKey(keyShape, pressed = isSelected, led = isSelected),
+                            .retroKey(keyShape, pressed = isSelected, led = isSelected, ledColor = accent),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiscoNavigationBar(
+    navigationItems: List<Screens>,
+    currentRoute: String?,
+    onItemClick: (Screens, Boolean) -> Unit,
+    modifier: Modifier,
+    slimNav: Boolean,
+    onSearchLongClick: (() -> Unit)?,
+    onHomeLongHold: (() -> Unit)?,
+) {
+    val selectedIndex =
+        remember(currentRoute, navigationItems) {
+            navigationItems.indexOfFirst { isRouteSelected(currentRoute, it.route, navigationItems) }
+        }
+    val keyShape = RoundedCornerShape(16.dp)
+
+    Box(
+        modifier = modifier.fillMaxWidth().discoDeck(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .padding(top = 8.dp)
+                    .widthIn(max = 520.dp)
+                    .fillMaxWidth()
+                    .height(if (slimNav) 52.dp else 62.dp)
+                    .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            navigationItems.forEach { screen ->
+                val isSelected = selectedIndex >= 0 && navigationItems[selectedIndex] == screen
+                val isSearchItem = screen == Screens.Search && onSearchLongClick != null
+                val isHomeHoldItem = screen == Screens.Home && onHomeLongHold != null
+
+                LiquidGlassNavItem(
+                    screen = screen,
+                    isSelected = isSelected,
+                    showLabel = !slimNav,
+                    selectedColor = Color.White,
+                    unselectedColor = DiscoPalette.Silver.copy(alpha = 0.85f),
+                    longPressDelayMs = if (isHomeHoldItem) 15_000L else null,
+                    onLongPress =
+                        when {
+                            isHomeHoldItem -> onHomeLongHold
+                            isSearchItem -> onSearchLongClick
+                            else -> null
+                        },
+                    onClick = { onItemClick(screen, isSelected) },
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .discoKey(keyShape, pressed = false, lit = isSelected, litColor = DiscoPalette.Magenta),
                 )
             }
         }

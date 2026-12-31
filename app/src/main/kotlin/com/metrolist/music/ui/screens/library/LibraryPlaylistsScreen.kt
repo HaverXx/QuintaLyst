@@ -94,6 +94,7 @@ import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.LibraryPlaylistsViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -333,13 +334,13 @@ fun LibraryPlaylistsScreen(
         if (uri != null) {
             coroutineScope.launch {
                 val result = com.metrolist.music.utils.PlaylistFileManager.importPlaylistFromFile(context, uri, database)
-                result.onSuccess { (entity, count) ->
+                result.onSuccess { (entity, count, playlistCount) ->
                     android.widget.Toast.makeText(
                         context,
                         context.getString(R.string.playlist_imported, count),
                         android.widget.Toast.LENGTH_SHORT,
                     ).show()
-                    navController.navigate("local_playlist/${entity.id}")
+                    if (playlistCount == 1) navController.navigate("local_playlist/${entity.id}")
                 }.onFailure { e ->
                     android.widget.Toast.makeText(
                         context,
@@ -347,6 +348,24 @@ fun LibraryPlaylistsScreen(
                         android.widget.Toast.LENGTH_LONG,
                     ).show()
                 }
+            }
+        }
+    }
+
+    val exportFileLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                val data = playlists.filter { it.playlist.isLocal || it.playlist.browseId == null }.map {
+                    it to database.playlistSongs(it.id).first()
+                }
+                val result = com.metrolist.music.utils.PlaylistFileManager.exportPlaylistsToJson(context, data, uri)
+                android.widget.Toast.makeText(
+                    context,
+                    if (result.isSuccess) R.string.playlist_exported else R.string.playlist_export_error,
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
             }
         }
     }
@@ -393,6 +412,21 @@ fun LibraryPlaylistsScreen(
                     ) {
                         Icon(painter = painterResource(R.drawable.upload), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Text(stringResource(R.string.import_from_file), style = MaterialTheme.typography.bodyLarge)
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                showActionMenu = false
+                                exportFileLauncher.launch("QuintaLyst-playlists.json")
+                            }
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Icon(painter = painterResource(R.drawable.download), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.export_all_playlists), style = MaterialTheme.typography.bodyLarge)
                     }
 
                     Row(
